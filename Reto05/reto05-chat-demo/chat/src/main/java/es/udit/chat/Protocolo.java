@@ -21,6 +21,8 @@ public final class Protocolo {
     public static final String ERROR = "ERROR";
     // ===== MONGO >>> Al unirse, el servidor envía los mensajes anteriores =====
     public static final String HISTORIAL = "HISTORIAL";
+    // ===== RETO: lista de usuarios conectados (servidor -> cliente) =====
+    public static final String USUARIOS = "USUARIOS";
 
     // --- Códigos de error (los mismos que en docs/diseno-chat.md, apartado 4.4) ---
     public static final String FORMATO_INVALIDO = "FORMATO_INVALIDO";
@@ -121,6 +123,15 @@ public final class Protocolo {
         return GSON.toJson(objeto);
     }
     // ===== <<< MONGO =====
+
+    // ===== RETO: lista de usuarios conectados =====
+    /** Construye {"evento":"USUARIOS","usuarios":["ana","luis"]} listo para enviar. */
+    public static String usuariosJson(List<String> usuarios) {
+        JsonObject objeto = new JsonObject();
+        objeto.addProperty("evento", USUARIOS);
+        objeto.add("usuarios", GSON.toJsonTree(usuarios));
+        return GSON.toJson(objeto);
+    }
 
     /** Construye {"evento":"ERROR","codigo":"...","mensaje":"..."} listo para enviar. */
     public static String errorJson(String codigo, String mensaje) {

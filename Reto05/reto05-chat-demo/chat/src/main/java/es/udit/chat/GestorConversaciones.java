@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -73,6 +74,43 @@ public class GestorConversaciones {
     public void salirDeTodas(CanalCliente canal) {
         for (Set<CanalCliente> unidos : conversaciones.values()) {
             unidos.remove(canal);
+        }
+        // ===== RETO: si estaba en la lista de conectados, avisamos a los demás =====
+        if (nombres.remove(canal) != null) {
+            difundirUsuarios();
+        }
+    }
+
+    // ===== RETO: lista de usuarios conectados =====
+    // Cliente -> nombre con el que se unió. Es concurrente por lo mismo que el
+    // mapa de conversaciones: lo tocan los hilos de todos los clientes.
+    private final Map<CanalCliente, String> nombres = new ConcurrentHashMap<>();
+
+    /**
+     * Apunta el nombre de un cliente. Si es nuevo (o ha cambiado de nombre),
+     * envía a TODOS la lista actualizada de usuarios conectados.
+     */
+    public void registrarUsuario(CanalCliente canal, String nombre) {
+        String anterior = nombres.put(canal, nombre);
+        if (!nombre.equals(anterior)) { // solo si cambia algo: evita avisos repetidos
+            difundirUsuarios();
+        }
+    }
+
+    /** Nombres de los usuarios conectados, sin repetir y en orden alfabético. */
+    public List<String> usuariosConectados() {
+        return new TreeSet<>(nombres.values()).stream().toList();
+    }
+
+    /** Envía el evento USUARIOS a todos los conectados. */
+    private void difundirUsuarios() {
+        String json = Protocolo.usuariosJson(usuariosConectados());
+        for (CanalCliente canal : nombres.keySet()) {
+            try {
+                canal.enviar(json);
+            } catch (RuntimeException e) {
+                System.err.println("No se pudo enviar la lista de usuarios: " + e.getMessage());
+            }
         }
     }
 

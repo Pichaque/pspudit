@@ -9,3 +9,13 @@ target/
 # Ruido del sistema y del editor
 *.log
 .idea/
+
+# Scripts de ayuda locales (instalar la app, compartir el APK por QR):
+# son herramientas de este PC, no forman parte del proyecto
+instalar-en-movil.bat
+compartir-apk-qr.bat
+compartir-apk-qr.ps1
+
+# El APK nunca va a Git (se comparte por QR o Drive)
+*.apk
+*.aab

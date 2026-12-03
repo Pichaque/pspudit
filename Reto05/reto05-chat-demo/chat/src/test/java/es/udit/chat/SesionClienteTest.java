@@ -27,10 +27,13 @@ class SesionClienteTest {
 
         // ===== MONGO >>> Esta prueba cambia A PROPÓSITO en el paso 7: al unirse,
         // lo primero que llega es un HISTORIAL, y después el MENSAJE de Ana.
-        assertEquals(2, aLuis.size());
+        // ===== RETO >>> Y cambia otra vez con la lista de usuarios: después del
+        // HISTORIAL llega USUARIOS (ya están ana y luis) y por último el MENSAJE.
+        assertEquals(3, aLuis.size());
         assertTrue(aLuis.get(0).contains("\"evento\":\"HISTORIAL\""));
-        assertTrue(aLuis.get(1).contains("\"evento\":\"MENSAJE\""));
-        assertTrue(aLuis.get(1).contains("\"emisorId\":\"ana\""));
+        assertTrue(aLuis.get(1).contains("\"usuarios\":[\"ana\",\"luis\"]"));
+        assertTrue(aLuis.get(2).contains("\"evento\":\"MENSAJE\""));
+        assertTrue(aLuis.get(2).contains("\"emisorId\":\"ana\""));
     }
 
     @Test

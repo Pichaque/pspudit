@@ -48,6 +48,8 @@ public class SesionCliente implements CanalCliente {
         // ===== MONGO >>> Lo primero que recibe al unirse: los mensajes anteriores =====
         enviar(Protocolo.historialJson(unirse.conversacionId(),
                 gestor.historial(unirse.conversacionId())));
+        // ===== RETO: apuntarlo en la lista de conectados (avisa a todos si es nuevo) =====
+        gestor.registrarUsuario(this, usuarioId);
     }
 
     private void manejarEnviar(String linea) throws ProtocoloException {

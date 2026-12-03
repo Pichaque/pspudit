@@ -94,6 +94,35 @@ class GestorConversacionesTest {
         assertEquals("dos", historial.get(1).texto()); // ...al más nuevo
     }
 
+    // ===== RETO: lista de usuarios conectados =====
+    @Test
+    void todosRecibenLaListaDeUsuariosAlEntrarYAlSalirAlguien() {
+        GestorConversaciones gestor = new GestorConversaciones();
+        CanalFalso ana = new CanalFalso();
+        CanalFalso luis = new CanalFalso();
+
+        gestor.registrarUsuario(ana, "ana");
+        gestor.registrarUsuario(luis, "luis");
+        assertEquals(List.of("ana", "luis"), gestor.usuariosConectados());
+        // ana ya estaba: recibe la lista nueva en la que aparece luis
+        assertTrue(ana.recibidos.get(ana.recibidos.size() - 1).contains("[\"ana\",\"luis\"]"));
+
+        gestor.salirDeTodas(luis); // luis se desconecta
+        assertEquals(List.of("ana"), gestor.usuariosConectados());
+        assertTrue(ana.recibidos.get(ana.recibidos.size() - 1).contains("[\"ana\"]"));
+    }
+
+    @Test
+    void registrarDosVecesElMismoNombreNoRepiteElAviso() {
+        GestorConversaciones gestor = new GestorConversaciones();
+        CanalFalso ana = new CanalFalso();
+
+        gestor.registrarUsuario(ana, "ana");
+        gestor.registrarUsuario(ana, "ana"); // p. ej. al unirse a otra conversación
+
+        assertEquals(1, ana.recibidos.size());
+    }
+
     @Test
     void conMuchosHilosLosIdNuncaSeRepiten() throws InterruptedException {
         GestorConversaciones gestor = new GestorConversaciones();
