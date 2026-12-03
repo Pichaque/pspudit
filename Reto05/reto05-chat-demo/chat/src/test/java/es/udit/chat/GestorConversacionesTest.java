@@ -79,6 +79,21 @@ class GestorConversacionesTest {
         assertEquals(1, luis.recibidos.size());
     }
 
+    // ===== MONGO >>> =====
+    @Test
+    void elHistorialSeGuardaYSeDevuelveEnOrden() {
+        GestorConversaciones gestor = new GestorConversaciones(new MemoriaRepositorioMensajes());
+        gestor.publicar("con-general", "ana", "uno");
+        gestor.publicar("con-otra", "luis", "de otra conversación");
+        gestor.publicar("con-general", "luis", "dos");
+
+        List<Mensaje> historial = gestor.historial("con-general");
+
+        assertEquals(2, historial.size()); // solo los de con-general
+        assertEquals("uno", historial.get(0).texto()); // del más antiguo...
+        assertEquals("dos", historial.get(1).texto()); // ...al más nuevo
+    }
+
     @Test
     void conMuchosHilosLosIdNuncaSeRepiten() throws InterruptedException {
         GestorConversaciones gestor = new GestorConversaciones();

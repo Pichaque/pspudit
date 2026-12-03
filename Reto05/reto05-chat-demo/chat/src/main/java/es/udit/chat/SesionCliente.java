@@ -45,6 +45,9 @@ public class SesionCliente implements CanalCliente {
         usuarioId = unirse.usuarioId();
         gestor.unir(unirse.conversacionId(), this);
         System.out.println(usuarioId + " se unió a " + unirse.conversacionId());
+        // ===== MONGO >>> Lo primero que recibe al unirse: los mensajes anteriores =====
+        enviar(Protocolo.historialJson(unirse.conversacionId(),
+                gestor.historial(unirse.conversacionId())));
     }
 
     private void manejarEnviar(String linea) throws ProtocoloException {

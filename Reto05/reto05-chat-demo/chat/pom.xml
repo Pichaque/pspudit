@@ -41,7 +41,20 @@
       <version>2.0.13</version>
       <scope>runtime</scope>
     </dependency>
-    
+    <!-- ===== MONGO >>> ===== -->
+    <!-- Driver oficial de MongoDB (versión síncrona: fácil de leer) -->
+    <dependency>
+      <groupId>org.mongodb</groupId>
+      <artifactId>mongodb-driver-sync</artifactId>
+      <version>5.2.1</version>
+    </dependency>
+    <!-- Lee el archivo .env (la clave de Mongo no va en el código) -->
+    <dependency>
+      <groupId>io.github.cdimascio</groupId>
+      <artifactId>dotenv-java</artifactId>
+      <version>3.2.0</version>
+    </dependency>
+    <!-- ===== <<< MONGO ===== -->
   </dependencies>
 
   <build>

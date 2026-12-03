@@ -1,10 +1,11 @@
 package es.udit.chat;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Guarda quién está en cada conversación y reparte los mensajes.
@@ -19,9 +20,37 @@ public class GestorConversaciones {
     // a la vez sin corromperlo (con un HashMap normal NO sería seguro).
     private final Map<String, Set<CanalCliente>> conversaciones = new ConcurrentHashMap<>();
 
-    // Contador para los id de los mensajes. AtomicLong garantiza que dos
-    // hilos nunca obtienen el mismo número, sin necesidad de bloquear nada.
-    private final AtomicLong contadorMensajes = new AtomicLong();
+    // ===== MONGO >>> =====
+    // Antes había un contador AtomicLong para los id. Con persistencia ya no
+    // vale: al reiniciar el servidor volvería a 1 y repetiría ids que ya
+    // están guardados. Ahora cada id es un UUID (único aunque se reinicie).
+
+    /** Cuántos mensajes antiguos se envían al unirse a una conversación. */
+    public static final int TAMANO_HISTORIAL = 50;
+
+    // Dónde se guardan los mensajes (memoria o Mongo). El gestor no lo sabe.
+    private final RepositorioMensajes repositorio;
+
+    /** Sin repositorio: guarda en memoria (pruebas y servidor TCP). */
+    public GestorConversaciones() {
+        this(new MemoriaRepositorioMensajes());
+    }
+
+    public GestorConversaciones(RepositorioMensajes repositorio) {
+        this.repositorio = repositorio;
+    }
+
+    /** Los últimos mensajes de una conversación, para el evento HISTORIAL. */
+    public List<Mensaje> historial(String conversacionId) {
+        try {
+            return repositorio.ultimos(conversacionId, TAMANO_HISTORIAL);
+        } catch (RuntimeException e) {
+            // Si la base de datos falla, el chat sigue: solo sin historial.
+            System.err.println("No se pudo leer el historial: " + e.getMessage());
+            return List.of();
+        }
+    }
+    // ===== <<< MONGO =====
 
     /** Añade un cliente a una conversación (la crea si no existía). */
     public void unir(String conversacionId, CanalCliente canal) {
@@ -63,13 +92,21 @@ public class GestorConversaciones {
      * clase: ¿cómo se arregla? (pista: la palabra clave synchronized).
      */
     public Mensaje publicar(String conversacionId, String emisorId, String texto) {
-        long numero = contadorMensajes.incrementAndGet();
         Mensaje mensaje = new Mensaje(
-                String.format("msg-%06d", numero), // msg-000001, msg-000002...
+                "msg-" + UUID.randomUUID(), // ===== MONGO: UUID en vez de contador =====
                 conversacionId,
                 emisorId,
                 texto,
                 Instant.now().toString()); // fecha UTC en formato ISO 8601
+
+        // ===== MONGO >>> Guardar antes de repartir =====
+        try {
+            repositorio.guardar(mensaje);
+        } catch (RuntimeException e) {
+            // Si Mongo falla al guardar, el chat en tiempo real sigue funcionando.
+            System.err.println("No se pudo guardar el mensaje: " + e.getMessage());
+        }
+        // ===== <<< MONGO =====
 
         // Convertimos a JSON UNA sola vez y se lo mandamos a todos.
         String json = Protocolo.mensajeJson(mensaje);

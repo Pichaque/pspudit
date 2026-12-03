@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import java.util.List;
 
 /**
  * Traduce entre el texto JSON que viaja por la red y los objetos Java.
@@ -18,11 +19,12 @@ public final class Protocolo {
     public static final String ENVIAR = "ENVIAR";
     public static final String MENSAJE = "MENSAJE";
     public static final String ERROR = "ERROR";
+    // ===== MONGO >>> Al unirse, el servidor envía los mensajes anteriores =====
+    public static final String HISTORIAL = "HISTORIAL";
 
     // --- Códigos de error (los mismos que en docs/diseno-chat.md, apartado 4.4) ---
     public static final String FORMATO_INVALIDO = "FORMATO_INVALIDO";
     public static final String MENSAJE_INVALIDO = "MENSAJE_INVALIDO";
-    //**** Añade esta constante debajo de MENSAJE_INVALIDO: ****
     public static final String NO_PARTICIPANTE = "NO_PARTICIPANTE";
 
     /** Longitud máxima del texto de un mensaje, según el diseño. */
@@ -108,6 +110,17 @@ public final class Protocolo {
         objeto.add("mensaje", GSON.toJsonTree(mensaje)); // el Mensaje anidado
         return GSON.toJson(objeto);
     }
+
+    // ===== MONGO >>> =====
+    /** Construye {"evento":"HISTORIAL","conversacionId":"...","mensajes":[...]} listo para enviar. */
+    public static String historialJson(String conversacionId, List<Mensaje> mensajes) {
+        JsonObject objeto = new JsonObject();
+        objeto.addProperty("evento", HISTORIAL);
+        objeto.addProperty("conversacionId", conversacionId);
+        objeto.add("mensajes", GSON.toJsonTree(mensajes)); // la lista se convierte en un array JSON
+        return GSON.toJson(objeto);
+    }
+    // ===== <<< MONGO =====
 
     /** Construye {"evento":"ERROR","codigo":"...","mensaje":"..."} listo para enviar. */
     public static String errorJson(String codigo, String mensaje) {
