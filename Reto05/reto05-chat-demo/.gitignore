@@ -1,0 +1,27 @@
+# Compilación de Maven
+target/
+
+# Secretos: nunca se suben a Git
+.env
+.env.*
+!.env.example
+
+# Ruido del sistema y del editor
+*.log
+.idea/
+
+# Scripts de ayuda locales (instalar la app, compartir el APK por QR):
+# son herramientas de este PC, no forman parte del proyecto
+instalar-en-movil.bat
+compartir-apk-qr.bat
+compartir-apk-qr.ps1
+compilar-chateando.bat
+
+# El APK nunca va a Git (se comparte por QR o Drive)
+*.apk
+*.aab
+
+# Archivos de la entrega en Blackboard (no van al repositorio)
+Chateando-app.zip
+*.zip
+QR UDIT Chat.png

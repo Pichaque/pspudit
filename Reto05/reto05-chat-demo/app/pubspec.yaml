@@ -1,0 +1,36 @@
+name: udit_chat
+description: "Chateando: cliente Flutter del chat en tiempo real (UDIT, PSP)."
+publish_to: 'none'
+version: 1.1.0+2
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Conexión WebSocket (funciona igual en web y en Android)
+  web_socket_channel: ^3.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Logotipos de Chateando (1x, 2x y 3x: Flutter elige según la pantalla).
+  # Los originales en SVG están en marca/.
+  assets:
+    - assets/marca/
+
+  # Tipografía de la marca: Nunito (licencia SIL OFL, ver fonts/OFL-Nunito.txt)
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: fonts/Nunito-400.ttf
+        - asset: fonts/Nunito-700.ttf
+          weight: 700
+        - asset: fonts/Nunito-800.ttf
+          weight: 800

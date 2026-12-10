@@ -1,0 +1,6 @@
+# Lo que NO entra en la imagen de Docker
+# Los secretos nunca van dentro de la imagen: en Render son variables de entorno.
+.env
+.env.*
+# Se compila dentro de Docker; lo de tu PC no hace falta.
+target/
