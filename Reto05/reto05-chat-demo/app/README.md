@@ -2,6 +2,7 @@
 
 Cliente de **Chateando**, una app de mensajería instantánea que se conecta por **WebSocket** al servidor del proyecto.
 
+- **Código fuente:** https://github.com/Pichaque/pspudit/tree/main/Reto05/reto05-chat-demo/app
 - **APK:** https://chateando.onrender.com/Chateando.apk
 - **Demo web:** https://chateando.onrender.com/web/
 - **Servidor por defecto:** `wss://pichaque-udit-chat.onrender.com`

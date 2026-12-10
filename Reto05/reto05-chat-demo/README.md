@@ -11,7 +11,7 @@ App de mensajería instantánea hecha en **Flutter**, conectada por **WebSocket*
 
 | | Enlace |
 |---|---|
-| **Repositorio (código fuente)** | https://github.com/Pichaque/reto05-chat-demo |
+| **Repositorio (código fuente)** | https://github.com/Pichaque/pspudit/tree/main/Reto05/reto05-chat-demo |
 | **APK para Android** | https://chateando.onrender.com/Chateando.apk |
 | **Página de descarga (con QR)** | https://chateando.onrender.com |
 | **Demo web (probar sin instalar)** | https://chateando.onrender.com/web/ |
@@ -88,6 +88,8 @@ El **servidor** pone el `id` (UUID), la fecha y el emisor: el cliente nunca los 
 | **Organización y buenas prácticas** | Servidor con una responsabilidad por clase, protocolo aislado del transporte (TCP y WebSocket comparten `SesionCliente`), **20 pruebas JUnit** + prueba de widget en Flutter, sin credenciales en el código. |
 
 ## Estructura del repositorio
+
+El proyecto está en la carpeta `Reto05/reto05-chat-demo/` del repositorio de la asignatura ([Pichaque/pspudit](https://github.com/Pichaque/pspudit)).
 
 ```
 app/       App Flutter (código fuente de la entrega)
