@@ -1,11 +1,11 @@
 {
-    "name": "udit_chat",
-    "short_name": "udit_chat",
+    "name": "Chateando",
+    "short_name": "Chateando",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0B0B12",
+    "theme_color": "#0B0B12",
+    "description": "Chateando: mensajería instantánea.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
