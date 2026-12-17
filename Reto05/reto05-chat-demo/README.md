@@ -27,9 +27,11 @@ App de mensajería instantánea hecha en **Flutter**. Se conecta por **WebSocket
 
 ## Capturas (app funcionando contra el servidor real)
 
-| Entrar o crear cuenta | Inicio | Grupo | Chat con foto y nota de voz |
+| Entrar o crear cuenta | Inicio | Grupo | Chat de un canal |
 |:---:|:---:|:---:|:---:|
-| <img src="capturas/1-entrar.jpg" width="200" alt="Pantalla de entrada con mote y contraseña"> | <img src="capturas/2-inicio.jpg" width="200" alt="Sala pública, solicitudes y mensajes directos"> | <img src="capturas/3-grupo.jpg" width="200" alt="Canales y miembros de un grupo"> | <img src="capturas/4-chat.jpg" width="200" alt="Chat con texto, emojis, foto y nota de voz"> |
+| <img src="capturas/1-entrar.jpg" width="200" alt="Pantalla de entrada con mote y contraseña"> | <img src="capturas/2-inicio.jpg" width="200" alt="Sala pública y mensajes directos"> | <img src="capturas/3-grupo.jpg" width="200" alt="Canales y miembros de un grupo"> | <img src="capturas/4-chat.jpg" width="200" alt="Mensajes en el canal general de un grupo"> |
+
+> Las capturas de inicio, grupo y chat son de la versión 2.0: el diseño es el mismo, pero aún no salen las solicitudes, la carita de emojis, el clip ni el micrófono.
 
 En ordenador se ven las tres columnas a la vez, como en Discord:
 
