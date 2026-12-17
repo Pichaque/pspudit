@@ -25,3 +25,8 @@ compilar-chateando.bat
 Chateando-app.zip
 *.zip
 QR UDIT Chat.png
+
+# Archivos de asistentes y herramientas: no forman parte del proyecto
+AGENTS.md
+CLAUDE.md
+.claude/

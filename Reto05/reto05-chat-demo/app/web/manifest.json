@@ -3,9 +3,9 @@
     "short_name": "Chateando",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0B0B12",
-    "theme_color": "#0B0B12",
-    "description": "Chateando: mensajería instantánea.",
+    "background_color": "#07070C",
+    "theme_color": "#07070C",
+    "description": "Chateando: mensajería en tiempo real con grupos y canales.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

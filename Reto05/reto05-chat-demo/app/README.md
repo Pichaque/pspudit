@@ -1,6 +1,6 @@
 # Chateando · App Flutter
 
-Cliente de **Chateando**, una app de mensajería instantánea que se conecta por **WebSocket** al servidor del proyecto.
+Cliente de **Chateando**, una app de mensajería instantánea que se conecta por **WebSocket** al servidor del proyecto. Versión **3.1**.
 
 - **Código fuente:** https://github.com/Pichaque/pspudit/tree/main/Reto05/reto05-chat-demo/app
 - **APK:** https://chateando.onrender.com/Chateando.apk
@@ -10,64 +10,61 @@ Cliente de **Chateando**, una app de mensajería instantánea que se conecta por
 ## Requisitos
 
 - Flutter 3 (Dart ≥ 3.5)
-- Android SDK para generar el APK
+- Android SDK para generar el APK (Android 7 o superior en el móvil)
+- En Windows, el **Modo de desarrollador** activado (los plugins lo necesitan para compilar)
 
 ## Ejecutar
 
 ```bash
 flutter pub get
-flutter test                                              # prueba de la pantalla inicial
+flutter test                                              # 5 pruebas
 flutter run                                               # contra el servidor de Render
 flutter run --dart-define=SERVIDOR=ws://localhost:8080    # contra un servidor local
 ```
 
-## Generar el APK
+## Generar el APK y la web
 
 ```bash
 flutter build apk --release
 # Resultado: build/app/outputs/flutter-apk/app-release.apk
+flutter build web --release --base-href /web/
 ```
 
-La versión web se genera con `flutter build web --release`.
+La web arranca **sin service worker** (`web/flutter_bootstrap.js`), así el navegador nunca se queda con una versión antigua.
 
-## Cómo está organizado `lib/main.dart`
+## Organización de `lib/` (5 archivos)
 
-| Parte | Qué hace |
+| Archivo | Qué hay |
 |---|---|
-| `servidor` | Dirección del servidor; se puede cambiar al compilar con `--dart-define=SERVIDOR=...`. |
-| Colores, `degradado` y `tema` | Identidad visual: negro `#0B0B12`, degradado `#3478F6 → #8055E8` y detalles en cian `#36D9F5`. |
-| `Conexion` (`ChangeNotifier`) | **Una sola conexión WebSocket** para toda la app. Envía `UNIRSE` y `ENVIAR`; recibe `HISTORIAL`, `MENSAJE`, `USUARIOS` y `ERROR`. Guarda el estado (mensajes por conversación, usuarios conectados y no leídos) y avisa con `notifyListeners()`. |
-| `PantallaNombre` | Logo completo y campo para el nombre. |
-| `PantallaUsuarios` | Abre la conexión; muestra el chat general y los conectados, con su contador de no leídos. |
-| `PantallaChat` | Mensajes en bocadillos (los tuyos a la derecha) y caja para escribir dentro de `SafeArea`. |
-| `BotonDegradado`, `Avatar`, `LogoBarra` | Piezas de diseño reutilizables. |
+| `main.dart` | Arranque, colores, tema y las **piezas de diseño como funciones**: `biselado` (la forma de esquinas cortadas), `botonNeon`, `botonCuadrado`, `avatar`, `etiqueta`, `contador` y `avisar`. |
+| `conexion.dart` | **Una sola conexión WebSocket** para toda la app (`Conexion`, un `ChangeNotifier`). Envía y recibe todos los eventos y guarda el estado: mensajes, conectados, contactos, solicitudes, grupos, archivos y no leídos. También guarda la sesión: el mote y el token, nunca la contraseña. |
+| `entrada.dart` | Pantalla 1: logo y pestañas **ENTRAR / CREAR CUENTA**. Si hay sesión guardada, entra sola. |
+| `principal.dart` | Pantalla 2, estilo Discord: barra de grupos, canales o mensajes directos, solicitudes, conectados, tarjeta del usuario, y las ventanas para crear grupo o canal, invitar y pedir chat. |
+| `chat.dart` | Una conversación: mensajes y caja con carita (emojis), clip (fotos) y micrófono (notas de voz). `NotaDeVoz` es el reproductor de cada audio. |
 
-Las pantallas se redibujan con `ListenableBuilder` cuando cambia la `Conexion`, así que la lista de usuarios, los contadores y los mensajes se actualizan solos.
+Solo hay **4 widgets con estado** (`PantallaEntrada`, `PantallaPrincipal`, `VistaChat` y `NotaDeVoz`) y **2 clases de datos** (`Conexion` y `Grupo`). Las pantallas se redibujan con `ListenableBuilder` cuando cambia la `Conexion`, así que listas, contadores y mensajes se actualizan solos.
 
-## Protocolo
+## Paquetes
 
-| Evento | Sentido | Campos |
-|---|---|---|
-| `UNIRSE` | app → servidor | `conversacionId`, `usuarioId` |
-| `ENVIAR` | app → servidor | `conversacionId`, `texto` |
-| `HISTORIAL` | servidor → app | `conversacionId`, `mensajes[]` |
-| `MENSAJE` | servidor → app | `mensaje` |
-| `USUARIOS` | servidor → app | `usuarios[]` |
-| `ERROR` | servidor → app | `codigo`, `mensaje` |
-
-Los chats privados usan como `conversacionId` los dos nombres en orden alfabético (`priv-Ana-Luis`).
+| Paquete | Para qué |
+|---|---|
+| `web_socket_channel` | La conexión WebSocket (igual en Android y en web). |
+| `shared_preferences` | Recordar la sesión y hasta dónde has leído cada chat. |
+| `image_picker` | Elegir o hacer la foto, ya reducida a 1600 px como máximo. |
+| `record` | Grabar notas de voz: AAC en Android, Opus en el navegador. |
+| `audioplayers` | Reproducir las notas de voz. |
+| `path_provider` | Carpeta temporal donde Android graba el audio. |
 
 ## Identidad visual
 
-- `marca/`: originales en **SVG** (símbolo, logo horizontal y vertical, versiones monocromas en blanco y negro, iconos).
+- `marca/`: originales en **SVG** (símbolo, logos horizontal y vertical, versiones monocromas, iconos).
 - `assets/marca/`: los logos que usa la app, en 1x, 2x y 3x.
 - `android/.../res/mipmap-*`: icono clásico, **icono adaptativo** y versión monocroma para los iconos temáticos de Android 13 o posterior.
-- `web/`: favicon e iconos instalables.
-- `windows/runner/resources/app_icon.ico`: icono de la versión de escritorio.
-- `fonts/`: tipografía **Nunito** (licencia SIL OFL, ver `fonts/OFL-Nunito.txt`).
+- `web/` y `windows/`: favicon e iconos.
+- `fonts/`: **Orbitron** (títulos), **Rajdhani** (interfaz) y **Share Tech Mono** (detalles de terminal), todas con licencia SIL OFL.
 
 ## Permisos
 
-- `android.permission.INTERNET`, necesario para el WebSocket.
-
-La app no guarda ni envía contraseñas: solo el nombre que escribe el usuario.
+- `android.permission.INTERNET`: para el WebSocket.
+- `android.permission.RECORD_AUDIO`: para las notas de voz. Se pide la primera vez que pulsas el micrófono.
+- La galería usa el selector de fotos del sistema y la cámara la app de cámara del móvil, así que no hacen falta más permisos.

@@ -5,161 +5,152 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
-import java.util.List;
 
 /**
- * Traduce entre el texto JSON que viaja por la red y los objetos Java.
- * No sabe nada de sockets ni de hilos: solo del formato de los mensajes.
- * Todos sus métodos son estáticos porque no guarda estado (es una "caja de herramientas").
+ * El "idioma" que hablan la app y el servidor: mensajes JSON de una línea
+ * con un campo "evento" que dice qué es cada uno. Por ejemplo:
+ *
+ *   app -> servidor   {"evento":"ENVIAR","conversacionId":"con-general","texto":"Hola"}
+ *   servidor -> app   {"evento":"MENSAJE","mensaje":{...}}
+ *
+ * Esta clase solo sabe LEER y ESCRIBIR esos JSON. No sabe nada de red ni de hilos.
  */
 public final class Protocolo {
 
-    // --- Nombres de los eventos (el campo "evento" del JSON) ---
-    public static final String UNIRSE = "UNIRSE";
-    public static final String ENVIAR = "ENVIAR";
-    public static final String MENSAJE = "MENSAJE";
-    public static final String ERROR = "ERROR";
-    // ===== MONGO >>> Al unirse, el servidor envía los mensajes anteriores =====
-    public static final String HISTORIAL = "HISTORIAL";
-    // ===== RETO: lista de usuarios conectados (servidor -> cliente) =====
-    public static final String USUARIOS = "USUARIOS";
+    // ----- Eventos que envía la APP -----
+    public static final String REGISTRAR = "REGISTRAR";           // crear cuenta: mote + contrasena
+    public static final String ENTRAR = "ENTRAR";                 // iniciar sesión: mote + (contrasena o token)
+    public static final String CERRAR_SESION = "CERRAR_SESION";
+    public static final String UNIRSE = "UNIRSE";                 // empezar a escuchar una conversación
+    public static final String ENVIAR = "ENVIAR";                 // mandar un texto
+    public static final String ENVIAR_ARCHIVO = "ENVIAR_ARCHIVO"; // mandar una foto o nota de voz
+    public static final String PEDIR_ARCHIVO = "PEDIR_ARCHIVO";   // descargar una foto o nota de voz
+    public static final String SOLICITAR = "SOLICITAR";           // pedir a alguien hablar por privado
+    public static final String RESPONDER = "RESPONDER";           // aceptar o rechazar esa petición
+    public static final String CREAR_GRUPO = "CREAR_GRUPO";
+    public static final String INVITAR = "INVITAR";
+    public static final String CREAR_CANAL = "CREAR_CANAL";
 
-    // --- Códigos de error (los mismos que en docs/diseno-chat.md, apartado 4.4) ---
+    // ----- Eventos que envía el SERVIDOR -----
+    public static final String SESION = "SESION";       // has entrado: tu mote y tu token
+    public static final String HISTORIAL = "HISTORIAL"; // los últimos mensajes de una conversación
+    public static final String MENSAJE = "MENSAJE";     // un mensaje nuevo
+    public static final String ARCHIVO = "ARCHIVO";     // los bytes de una foto o nota de voz
+    public static final String USUARIOS = "USUARIOS";   // quién está conectado ahora
+    public static final String CONTACTOS = "CONTACTOS"; // tus contactos y solicitudes
+    public static final String GRUPOS = "GRUPOS";       // tus grupos
+    public static final String ERROR = "ERROR";
+
+    // ----- Códigos de error -----
     public static final String FORMATO_INVALIDO = "FORMATO_INVALIDO";
     public static final String MENSAJE_INVALIDO = "MENSAJE_INVALIDO";
+    public static final String NO_AUTENTICADO = "NO_AUTENTICADO";
     public static final String NO_PARTICIPANTE = "NO_PARTICIPANTE";
+    public static final String NOMBRE_INVALIDO = "NOMBRE_INVALIDO";
+    public static final String CONTRASENA_INVALIDA = "CONTRASENA_INVALIDA";
+    public static final String MOTE_OCUPADO = "MOTE_OCUPADO";
+    public static final String CREDENCIALES_INVALIDAS = "CREDENCIALES_INVALIDAS";
+    public static final String SESION_CADUCADA = "SESION_CADUCADA";
+    public static final String DEMASIADOS_INTENTOS = "DEMASIADOS_INTENTOS";
+    public static final String USUARIO_NO_EXISTE = "USUARIO_NO_EXISTE";
+    public static final String SOLICITUD_NO_EXISTE = "SOLICITUD_NO_EXISTE";
+    public static final String GRUPO_NO_EXISTE = "GRUPO_NO_EXISTE";
+    public static final String ARCHIVO_INVALIDO = "ARCHIVO_INVALIDO";
+    public static final String DEMASIADOS_ARCHIVOS = "DEMASIADOS_ARCHIVOS";
 
-    /** Longitud máxima del texto de un mensaje, según el diseño. */
-    public static final int MAX_TEXTO = 1000;
-
-    // Un solo Gson para toda la clase: es seguro compartirlo entre hilos.
-    // Por defecto escribe el JSON en UNA línea, justo lo que necesitamos.
+    // Un solo Gson para todo el servidor: es seguro compartirlo entre hilos.
     private static final Gson GSON = new Gson();
 
-    private Protocolo() {
-        // Constructor privado: no tiene sentido crear objetos de esta clase.
+    private Protocolo() { } // solo tiene métodos estáticos: no se crean objetos
+
+    /**
+     * Error que se le devuelve al cliente: un código (de la lista de arriba)
+     * y un texto para mostrar. Se lanza en cualquier sitio del servidor y
+     * SesionCliente lo convierte en un evento ERROR.
+     */
+    public static class ErrorChat extends Exception {
+        private final String codigo;
+
+        public ErrorChat(String codigo, String mensaje) {
+            super(mensaje);
+            this.codigo = codigo;
+        }
+
+        public String codigo() {
+            return codigo;
+        }
     }
 
     // ------------------------------------------------------------------
-    // Eventos que ENVÍA EL CLIENTE. Cada record es un tipo de mensaje.
-    // Gson rellena los campos que coinciden por nombre e ignora los demás
-    // (por eso no hace falta declarar el campo "evento").
+    // LEER lo que llega de la app
     // ------------------------------------------------------------------
 
-    public record Unirse(String conversacionId, String usuarioId) { }
+    /** Convierte una línea de texto en un objeto JSON y comprueba que trae "evento". */
+    public static JsonObject leer(String linea) throws ErrorChat {
+        try {
+            JsonElement raiz = JsonParser.parseString(linea == null ? "" : linea);
+            if (!raiz.isJsonObject() || texto(raiz.getAsJsonObject(), "evento") == null) {
+                throw new ErrorChat(FORMATO_INVALIDO, "Falta el campo evento");
+            }
+            return raiz.getAsJsonObject();
+        } catch (JsonParseException e) {
+            throw new ErrorChat(FORMATO_INVALIDO, "JSON mal formado");
+        }
+    }
 
-    public record Enviar(String conversacionId, String texto) { }
+    /** El valor de un campo de texto, o null si no viene (o no es texto). */
+    public static String texto(JsonObject json, String campo) {
+        JsonElement valor = json.get(campo);
+        return valor != null && valor.isJsonPrimitive() ? valor.getAsString() : null;
+    }
+
+    /** Igual que texto(), pero si falta o está vacío es un error. */
+    public static String obligatorio(JsonObject json, String campo) throws ErrorChat {
+        String valor = texto(json, campo);
+        if (valor == null || valor.isBlank()) {
+            throw new ErrorChat(FORMATO_INVALIDO, "Falta el campo " + campo);
+        }
+        return valor;
+    }
+
+    /** Un número entero, o null si no viene. */
+    public static Integer entero(JsonObject json, String campo) {
+        JsonElement valor = json.get(campo);
+        try {
+            return valor != null && valor.isJsonPrimitive() ? valor.getAsInt() : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** true/false; si no viene, false. */
+    public static boolean siNo(JsonObject json, String campo) {
+        JsonElement valor = json.get(campo);
+        return valor != null && valor.isJsonPrimitive() && valor.getAsBoolean();
+    }
 
     // ------------------------------------------------------------------
-    // LEER: de texto JSON a objetos Java
+    // ESCRIBIR lo que se envía a la app
     // ------------------------------------------------------------------
 
     /**
-     * Mira solo el "sobre": devuelve el valor del campo "evento".
-     * El servidor llama primero a este método para saber qué hacer después.
+     * Construye un evento a partir de parejas nombre-valor. Ejemplo:
+     *   crear(SESION, "usuario", "Lucia", "token", "abc")
+     *   -> {"evento":"SESION","usuario":"Lucia","token":"abc"}
+     * Los valores pueden ser textos, números, listas o records (Gson los convierte).
+     * Los campos que valen null no se escriben.
      */
-    public static String leerEvento(String json) throws ProtocoloException {
-        if (json == null || json.isBlank()) {
-            throw new ProtocoloException(FORMATO_INVALIDO, "Mensaje vacío");
+    public static String crear(String evento, Object... campos) {
+        JsonObject json = new JsonObject();
+        json.addProperty("evento", evento);
+        for (int i = 0; i + 1 < campos.length; i += 2) {
+            json.add((String) campos[i], GSON.toJsonTree(campos[i + 1]));
         }
-        try {
-            JsonElement raiz = JsonParser.parseString(json);
-            if (!raiz.isJsonObject()) {
-                throw new ProtocoloException(FORMATO_INVALIDO, "El mensaje no es un objeto JSON");
-            }
-            JsonElement evento = raiz.getAsJsonObject().get("evento");
-            if (evento == null || !evento.isJsonPrimitive()) {
-                throw new ProtocoloException(FORMATO_INVALIDO, "Falta el campo evento");
-            }
-            return evento.getAsString();
-        } catch (JsonParseException e) {
-            // Gson lanza esta excepción cuando el texto no es JSON válido.
-            throw new ProtocoloException(FORMATO_INVALIDO, "JSON mal formado");
-        }
+        return GSON.toJson(json);
     }
 
-    /** Convierte el JSON de un evento UNIRSE y comprueba que trae sus datos. */
-    public static Unirse leerUnirse(String json) throws ProtocoloException {
-        Unirse unirse = convertir(json, Unirse.class);
-        if (estaVacio(unirse.conversacionId()) || estaVacio(unirse.usuarioId())) {
-            throw new ProtocoloException(FORMATO_INVALIDO, "Faltan conversacionId o usuarioId");
-        }
-        return unirse;
-    }
-
-    /** Convierte el JSON de un evento ENVIAR y valida el texto (1 a 1000 caracteres). */
-    public static Enviar leerEnviar(String json) throws ProtocoloException {
-        Enviar enviar = convertir(json, Enviar.class);
-        if (estaVacio(enviar.conversacionId())) {
-            throw new ProtocoloException(FORMATO_INVALIDO, "Falta conversacionId");
-        }
-        // Validamos AQUÍ, en la entrada: nada inválido llega al resto del servidor.
-        if (estaVacio(enviar.texto()) || enviar.texto().length() > MAX_TEXTO) {
-            throw new ProtocoloException(MENSAJE_INVALIDO,
-                    "El texto debe tener entre 1 y " + MAX_TEXTO + " caracteres");
-        }
-        return enviar;
-    }
-
-    // ------------------------------------------------------------------
-    // ESCRIBIR: de objetos Java a texto JSON (lo que ENVÍA EL SERVIDOR)
-    // ------------------------------------------------------------------
-
-    /** Construye {"evento":"MENSAJE","mensaje":{...}} listo para enviar. */
-    public static String mensajeJson(Mensaje mensaje) {
-        JsonObject objeto = new JsonObject();
-        objeto.addProperty("evento", MENSAJE);
-        objeto.add("mensaje", GSON.toJsonTree(mensaje)); // el Mensaje anidado
-        return GSON.toJson(objeto);
-    }
-
-    // ===== MONGO >>> =====
-    /** Construye {"evento":"HISTORIAL","conversacionId":"...","mensajes":[...]} listo para enviar. */
-    public static String historialJson(String conversacionId, List<Mensaje> mensajes) {
-        JsonObject objeto = new JsonObject();
-        objeto.addProperty("evento", HISTORIAL);
-        objeto.addProperty("conversacionId", conversacionId);
-        objeto.add("mensajes", GSON.toJsonTree(mensajes)); // la lista se convierte en un array JSON
-        return GSON.toJson(objeto);
-    }
-    // ===== <<< MONGO =====
-
-    // ===== RETO: lista de usuarios conectados =====
-    /** Construye {"evento":"USUARIOS","usuarios":["ana","luis"]} listo para enviar. */
-    public static String usuariosJson(List<String> usuarios) {
-        JsonObject objeto = new JsonObject();
-        objeto.addProperty("evento", USUARIOS);
-        objeto.add("usuarios", GSON.toJsonTree(usuarios));
-        return GSON.toJson(objeto);
-    }
-
-    /** Construye {"evento":"ERROR","codigo":"...","mensaje":"..."} listo para enviar. */
-    public static String errorJson(String codigo, String mensaje) {
-        JsonObject objeto = new JsonObject();
-        objeto.addProperty("evento", ERROR);
-        objeto.addProperty("codigo", codigo);
-        objeto.addProperty("mensaje", mensaje);
-        return GSON.toJson(objeto);
-    }
-
-    // ------------------------------------------------------------------
-    // Métodos auxiliares (privados: solo los usa esta clase)
-    // ------------------------------------------------------------------
-
-    /** Convierte JSON en un objeto de la clase indicada, o lanza ProtocoloException. */
-    private static <T> T convertir(String json, Class<T> clase) throws ProtocoloException {
-        try {
-            T objeto = GSON.fromJson(json, clase);
-            if (objeto == null) { // Gson devuelve null si el texto está vacío
-                throw new ProtocoloException(FORMATO_INVALIDO, "Mensaje vacío");
-            }
-            return objeto;
-        } catch (JsonParseException e) {
-            throw new ProtocoloException(FORMATO_INVALIDO, "JSON mal formado");
-        }
-    }
-
-    private static boolean estaVacio(String texto) {
-        return texto == null || texto.isBlank();
+    /** {"evento":"ERROR","codigo":"...","mensaje":"..."} */
+    public static String error(String codigo, String mensaje) {
+        return crear(ERROR, "codigo", codigo, "mensaje", mensaje);
     }
 }

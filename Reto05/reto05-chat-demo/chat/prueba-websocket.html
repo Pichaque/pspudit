@@ -15,10 +15,12 @@
 <body>
   <h1>Chat · prueba WebSocket</h1>
 
-  <!-- 1) Conectarse con un nombre -->
+  <!-- 1) Conectarse con una cuenta (mote + contraseña) -->
   <p>
-    <input id="servidor" value="ws://localhost:8080" size="28">
-    <input id="nombre" placeholder="Tu nombre">
+    <input id="servidor" value="ws://localhost:8080" size="28"><br><br>
+    <input id="nombre" placeholder="Mote">
+    <input id="clave" type="password" placeholder="Contraseña">
+    <label><input id="nueva" type="checkbox"> crear cuenta</label>
     <button id="conectar">Conectar</button>
   </p>
 
@@ -52,21 +54,27 @@
 
     document.getElementById("conectar").onclick = () => {
       const nombre = document.getElementById("nombre").value.trim();
-      if (!nombre) { alert("Escribe un nombre"); return; }
+      const clave = document.getElementById("clave").value;
+      if (!nombre || !clave) { alert("Escribe tu mote y tu contraseña"); return; }
+      const crear = document.getElementById("nueva").checked;
 
       ws = new WebSocket(document.getElementById("servidor").value);
 
       ws.onopen = () => {
         anotar("Conectado");
-        // Lo primero, unirse a la conversación (igual que ClienteConsola).
-        mandar({ evento: "UNIRSE", conversacionId: CONVERSACION, usuarioId: nombre });
-        document.getElementById("texto").disabled = false;
-        document.getElementById("enviar").disabled = false;
+        // Lo primero, iniciar sesión (o crear la cuenta).
+        mandar({ evento: crear ? "REGISTRAR" : "ENTRAR", mote: nombre, contrasena: clave });
       };
 
       ws.onmessage = (e) => {
         const datos = JSON.parse(e.data);
-        if (datos.evento === "HISTORIAL") {
+        if (datos.evento === "SESION") {
+          // Ya hemos entrado: ahora sí, nos unimos a la sala general.
+          anotar("Has entrado como " + datos.usuario);
+          mandar({ evento: "UNIRSE", conversacionId: CONVERSACION });
+          document.getElementById("texto").disabled = false;
+          document.getElementById("enviar").disabled = false;
+        } else if (datos.evento === "HISTORIAL") {
           anotar("--- " + datos.mensajes.length + " mensajes anteriores ---");
           datos.mensajes.forEach(m => anotar(m.emisorId + ": " + m.texto));
           anotar("---");
